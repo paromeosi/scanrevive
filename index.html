@@ -540,21 +540,23 @@ function widget(o) {
 
 const KEYCAPS = { scan: "SCAN", file: "PDF", pdf: "PDF", email: "E-MAIL", copy: "COPY" };
 const ACTIONS = ["scan", "pdf", "email", "copy"];
-// Some drivers only number their buttons ("button 0", "button 1"… in plustek): shown as 1, 2, 3.
+// Some drivers only number their buttons ("button 0", "button 1"… in plustek). The server names the ones
+// it knows for the model (key: "copy"); the others are shown as 1, 2, 3. b is { name, key }.
 const buttonNumber = name => { const m = /^button (\d+)$/.exec(name); return m ? String(+m[1] + 1) : null; };
-const keycap = name => KEYCAPS[name] || buttonNumber(name) || name;
-const buttonName = name => buttonNumber(name) ? t("btnNumber", { n: buttonNumber(name) }) : keycap(name);
+const unnamed = b => KEYCAPS[b.key || b.name] ? null : buttonNumber(b.name);
+const keycap = b => KEYCAPS[b.key || b.name] || buttonNumber(b.name) || b.name;
+const buttonName = b => unnamed(b) ? t("btnNumber", { n: unnamed(b) }) : keycap(b);
 
 function renderButtons() {
-  const hw = opts.filter(o => o.hardware && o.type === "bool");
+  const hw = opts.filter(o => o.hardware && o.type === "bool" && o.active);
   $("#hwbox").hidden = !hw.length;
   $("#hw").replaceChildren(...hw.map(o => {
-    const pick = el("select", { ariaLabel: buttonName(o.name) },
+    const pick = el("select", { ariaLabel: buttonName(o) },
       ...ACTIONS.map(a => el("option", { value: a, textContent: t("act_" + a), selected: a === o.action })));
     pick.onchange = () => api("/api/button", { name: o.name, action: pick.value })
       .then(() => o.action = pick.value)
       .catch(e => { pick.value = o.action; fail(e); });
-    return el("div", { className: "hw", id: "hw-" + o.name }, el("kbd", { textContent: keycap(o.name), title: o.title }), pick);
+    return el("div", { className: "hw", id: "hw-" + o.name }, el("kbd", { textContent: keycap(o), title: o.title }), pick);
   }));
 }
 
@@ -796,9 +798,13 @@ async function poll() {
   }
   for (const ev of s.events) {
     if (seenEvent !== null && ev.id > seenEvent) {
-      const n = buttonNumber(ev.button);
-      toast(n ? t("btnNumberPressed", { n }) : t("btnPressed", { b: keycap(ev.button) }));
+      const b = { name: ev.button, key: ev.key }, n = unnamed(b);
+      toast(n ? t("btnNumberPressed", { n }) : t("btnPressed", { b: keycap(b) }));
       const row = document.getElementById("hw-" + ev.button);
+      if (row && n) {  // a numbered button: show its row and its menu, so it's easy to tell which is which
+        $("#hwbox").open = true;
+        row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
       if (row) { row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1500); }
     }
   }

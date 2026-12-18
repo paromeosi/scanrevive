@@ -344,9 +344,18 @@ ACTIONS = {
     "email": ("jpeg", send_mail),
     "copy": ("png", print_file),
 }
-# What each button does until the user picks something else on the page. Some drivers only
-# number their buttons ("button 0", "button 1"… in plustek: LiDE 20/25/30), so those start as "scan".
+# What each button does until the user picks something else on the page.
 BUTTON_DEFAULTS = {"scan": "scan", "file": "pdf", "pdf": "pdf", "email": "email", "copy": "copy"}
+# Some drivers only number their buttons ("button 0", "button 1"… in plustek: LiDE 20/25/30) and don't
+# say which is which. Models people have checked, by SANE model name; the others start as "scan".
+MODEL_KEYS = {
+    "CanoScan N1240U/LiDE30": {"button 0": "copy", "button 1": "scan", "button 2": "email"},  # issue #1
+}
+
+
+def button_key(name, model=""):
+    """The button's name as printed on the scanner when known ("copy"), else the driver's ("button 0")."""
+    return MODEL_KEYS.get(model, {}).get(name, name)
 
 
 def button_choices():
@@ -357,8 +366,8 @@ def button_choices():
     return saved if isinstance(saved, dict) else {}
 
 
-def button_action(name):
-    action = button_choices().get(name) or BUTTON_DEFAULTS.get(name, "scan")
+def button_action(name, model=""):
+    action = button_choices().get(name) or BUTTON_DEFAULTS.get(button_key(name, model), "scan")
     return action if action in ACTIONS else "scan"
 
 
@@ -514,7 +523,7 @@ class Scanner:
         return {}
 
     def _describe_all(self):
-        out, group = [], ""
+        out, group, model = [], "", self.model()
         for i, d in self._descs():
             if d.type == GROUP:
                 group = txt(d.title)
@@ -528,11 +537,14 @@ class Scanner:
                  "advanced": bool(d.cap & CAP_ADVANCED), "hardware": bool(d.cap & CAP_HARD_SELECT)}
             o.update(self._constraint(d))
             if o["hardware"]:  # never read here: reading a button "consumes" the press
-                o["action"] = button_action(o["name"])
+                o["key"], o["action"] = button_key(o["name"], model), button_action(o["name"], model)
             elif o["active"] and o["count"] == 1 and d.type != BUTTON:
                 o["value"] = self._get(i, d)
             out.append(o)
         return out
+
+    def model(self):
+        return (self.device or {}).get("model", "")
 
     def options(self):
         with self.session():
@@ -691,9 +703,9 @@ class Scanner:
                 self.on_button(name)
 
     def on_button(self, name):
-        fmt, then = ACTIONS[button_action(name)]
+        fmt, then = ACTIONS[button_action(name, self.model())]
         self.event_id += 1
-        self.events = (self.events + [{"id": self.event_id, "button": name}])[-20:]
+        self.events = (self.events + [{"id": self.event_id, "button": name, "key": button_key(name, self.model())}])[-20:]
         try:
             self.start("scan", fmt or self.last_format, self.last_quality, then, from_button=True)
         except Busy:
@@ -946,6 +958,24 @@ def is_running(url):
         return False
 
 
+def stop_running(url):
+    """Quit a ScanRevive that is open: otherwise the app opened after an update keeps the old version."""
+    if not is_running(url):
+        return
+    quit_req = urllib.request.Request(url + "api/quit", b"{}", {"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(quit_req, timeout=3).close()
+    except OSError:
+        pass
+    # The app quits by itself within 3 s once its server is gone. Opening it before then would only
+    # bring the old one to the front, so wait for both.
+    for _ in range(40):
+        app_open = subprocess.run(["pgrep", "-f", "ScanRevive.app/Contents/MacOS/"], capture_output=True).returncode == 0
+        if not app_open and not is_running(url):
+            return
+        time.sleep(0.25)
+
+
 def uninstall(quiet=False):
     # Earlier versions kept ScanRevive running in the background with a login item.
     subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}"], capture_output=True)
@@ -969,6 +999,7 @@ def install(a):
     host = a.host if a.host not in ("127.0.0.1", "0.0.0.0", "::", "::1") else "localhost"
     url = f"http://{host}:{a.port}/"
 
+    stop_running(url)  # before uninstall: an AppleScript app writes to its own bundle when it quits
     uninstall(quiet=True)
     apps = Path("/Applications") if os.access("/Applications", os.W_OK) else Path.home() / "Applications"
     apps.mkdir(exist_ok=True)
@@ -1031,6 +1062,13 @@ def selftest():
             pass
         (OUT / ".buttons.json").write_text("{broken")
         assert button_action("button 2") == "scan" and button_action("email") == "email"
+        # LiDE 30 (issue #1): its numbered buttons get their printed names and jobs
+        lide30 = "CanoScan N1240U/LiDE30"
+        assert [button_key(f"button {n}", lide30) for n in range(3)] == ["copy", "scan", "email"]
+        assert [button_action(f"button {n}", lide30) for n in range(3)] == ["copy", "scan", "email"]
+        assert button_key("button 0", "CanoScan LiDE25") == "button 0" and button_action("button 0", "x") == "scan"
+        set_button("button 0", "pdf")
+        assert button_action("button 0", lide30) == "pdf"  # the user's choice wins
         if shutil.which("sips"):
             def check_pdf(path, pages):
                 pdf = path.read_bytes()
