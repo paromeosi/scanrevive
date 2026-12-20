@@ -41,6 +41,13 @@ body:
         - label: PDF / multi-page PDF
         - label: The buttons on the scanner
 
+  - type: textarea
+    id: buttons
+    attributes:
+      label: Buttons shown as numbers
+      description: Only if the page shows your scanner's buttons as 1, 2, 3… Press each button on the scanner and write which number lights up under **Scanner buttons**. Then ScanRevive can name them for everyone with this model.
+      placeholder: "1 = COPY, 2 = SCAN, 3 = E-MAIL"
+
   - type: input
     id: mac
     attributes:

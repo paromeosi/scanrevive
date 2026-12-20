@@ -23,7 +23,7 @@ ScanRevive brings them back with a simple web page that runs on your own Mac. Yo
 - **PNG, JPEG, TIFF and PDF** output. PDFs keep the real paper size, so an A4 page stays A4.
 - **Multi-page PDF**: choose **Multi-page PDF**, scan the pages one by one from the page or with the scanner's SCAN button, then press **Finish PDF**. You can also combine scans and PDFs you already have into one document.
 - **A real Mac app**: ScanRevive sits in your Applications folder and Dock with its own icon. Open it when you need it and quit it when you're done. There is no Terminal window.
-- **The scanner's own buttons work** (LiDE 110: COPY, SCAN, PDF, E-MAIL), and you choose what each one does. See [Scanner buttons](#scanner-buttons).
+- **The scanner's own buttons work** (LiDE 110: COPY, SCAN, PDF, E-MAIL; LiDE 30: COPY, SCAN, E-MAIL), and you choose what each one does. See [Scanner buttons](#scanner-buttons).
 - **Robust**: reconnects by itself when the scanner is unplugged or changes USB address, retries once after a USB hiccup, and a scan is never lost when a conversion fails.
 - **Private**: everything stays on your computer. There is no telemetry and no cloud. By default only your own Mac can open the page.
 - **Tiny**: one Python file and one HTML file. There is no pip, npm or build step.
@@ -77,7 +77,7 @@ From now on, open ScanRevive like any other app, from the Dock, Applications, La
 | Scanner | Status |
 |---|---|
 | Canon CanoScan LiDE 110 | ✅ Tested on macOS 27, Apple M4: preview, crop, all formats, 16-bit, multi-page PDF, SCAN/PDF/E-MAIL buttons |
-| Canon CanoScan LiDE 30 (N1240U) | ✅ Reported working on macOS 27, Apple M2: preview, scan, multi-page PDF, SCAN/COPY/E-MAIL buttons ([report](../../issues/1)) |
+| Canon CanoScan LiDE 30 (N1240U) | ✅ Tested by its owner on macOS 27, Apple M2: preview, scan, multi-page PDF, SCAN/COPY/E-MAIL buttons, changing what they do ([report](../../issues/1)) |
 | Other Canon LiDE models (35, 60, 100, 120, 200, 210, 220, …) | Should work: same SANE `genesys` driver |
 | Canon LiDE 20, LiDE 25, N650U, N670U, N1220U, D660U | Should work: same SANE `plustek` driver as the LiDE 30 |
 | Any scanner [supported by SANE](http://www.sane-project.org/sane-supported-devices.html) | Should work: the interface adapts to each scanner's options |
@@ -96,9 +96,9 @@ While ScanRevive is open, the buttons on the scanner work, even with the browser
 | **E-MAIL** | Scans to JPEG and opens a new Mail message with the file attached |
 | **COPY** | Scans and prints on your default printer, like a photocopier |
 
-To change what a button does, open **Scanner buttons** at the bottom of the settings on the page and pick another action next to it. The choice is saved and works even with the page closed.
+To change what a button does, open **Scanner buttons** at the bottom of the settings on the page and pick another action next to it. For example, with no printer you can make COPY scan to a PDF instead. The choice is saved and works even with the page closed.
 
-Some drivers don't name the buttons, only number them. The LiDE 20 and 25 are examples. Their buttons show up as **1**, **2**, **3** and all start as a plain scan. Press a button on the scanner: **Scanner buttons** opens and that button's row lights up. Then choose **Scan and print** for COPY, **Scan and email** for E-MAIL, and so on. If you do this, please tell us in a [scanner report](../../issues/new?template=scanner-report.yml) which number is which button, and ScanRevive will set up your model by itself. The LiDE 30 is already set up this way.
+Some drivers don't name the buttons, only number them. The LiDE 20 and 25 are examples. Their buttons show up as **1**, **2**, **3** and all start as a plain scan. Press a button on the scanner: **Scanner buttons** opens and that button's row lights up. Then choose **Scan and print** for COPY, **Scan and email** for E-MAIL, and so on. If you do this, please tell us in a [scanner report](../../issues/new?template=scanner-report.yml) which number is which button (the form has a box for it), and ScanRevive will set up your model by itself. The LiDE 30 is already set up this way.
 
 ## Command-line options
 
